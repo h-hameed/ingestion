@@ -49,7 +49,7 @@ Ingestion-pipeline/
     answer.txt                      Question and context template
   eval/
     goldenset.json                  Six example questions and expectations
-    mp2_goldenset.json              Two course questions and three suggestions
+    mp2_goldenset.json              Two course predefined questions
     evaluate.py                     KPI and small PII smoke-test calculations
   tests/
     test_project.py                 Offline tests, fake OpenAI, local Qdrant
@@ -163,8 +163,10 @@ inactivity rules are linked in the operating guide.
 
 `eval/goldenset.json` contains five answerable questions across the three
 sample documents, plus one out-of-scope question. `eval/mp2_goldenset.json`
-contains the two learner-provided questions and three suggested drafts;
-replace those drafts with your own. Each answerable case has
+contains the two course predefined questions. MP2 evaluation also reads three
+learner entries from `data/learner_questions.jsonl`; those initially contain
+suggested drafts, not learner-authored work. Replace them with your own and
+follow the case-sensitive folder setup in `Vocareum-Guide.md`. Each answerable case has
 `expected_sources` and `expected_terms`. MP2 citations include the detected
 section and filename, but heading detection is a simple heuristic.
 

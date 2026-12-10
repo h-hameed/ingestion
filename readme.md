@@ -59,7 +59,7 @@ Ingestion-pipeline/
 
   eval/
     goldenset.json           Original-document golden questions
-    mp2_goldenset.json       MP2 profile golden and suggested questions
+    mp2_goldenset.json       MP2 predefined questions
     evaluate.py              Validation metrics and PII smoke test
 
   tests/
@@ -137,7 +137,7 @@ Keep these values different. They must also be unique and must not already exist
 | Profile | CLI value | Data folder | Golden set | Qdrant alias |
 |---|---|---|---|---|
 | Documents | `documents` or omitted | `Data/` | `eval/goldenset.json` | `qdrant_collection` |
-| MP2 stories | `mp2` | `Data/mp2_corpus/` | `eval/mp2_goldenset.json` | `mp2_qdrant_collection` |
+| MP2 stories | `mp2` | `Data/mp2_corpus/` | `eval/mp2_goldenset.json` plus `data/learner_questions.jsonl` | `mp2_qdrant_collection` |
 
 The `mp2` profile enables story-section chunking and attaches story title and section metadata to chunks. The documents profile uses the general recursive chunker.
 
@@ -350,13 +350,21 @@ These values affect recall and answer quality. A change to chunking or embedding
 
 ### MP2 validation
 
-[eval/mp2_goldenset.json](eval/mp2_goldenset.json) contains the course's MP2 predefined/suggested questions. The learner submission should replace suggested questions with three thoughtful learner-authored questions spanning at least two stories.
+[eval/mp2_goldenset.json](eval/mp2_goldenset.json) contains the two course
+predefined questions. MP2 validation reads the other three from
+`data/learner_questions.jsonl`; these are suggested drafts to rewrite yourself.
+See the case-sensitive Vocareum folder setup and submission checklist in
+[Vocareum-Guide.md](Vocareum-Guide.md).
 
 Run:
 
 ```bash
 .venv/bin/python mp2_rag.py validate --profile mp2
 ```
+
+Add `--save` to replace the validation and Q&A placeholders with the actual
+output and citations from the same run. This sends questions and context to
+OpenAI and reads Qdrant; model calls may incur costs.
 
 The output includes:
 

@@ -14,26 +14,5 @@
     "expected_terms": ["adder"],
     "expected_facts": ["swamp adder", "snake", "ventilator", "bell-rope", "Doctor Roylott", "trained the snake"],
     "origin": "course predefined"
-  },
-  {
-    "id": "q3_suggested_blue_carbuncle",
-    "question": "Where did Peterson's wife find the blue carbuncle?",
-    "expected_sources": ["03_blue_carbuncle.txt"],
-    "expected_terms": ["goose"],
-    "origin": "suggested learner question: review and replace"
-  },
-  {
-    "id": "q4_suggested_engineers_thumb",
-    "question": "What was Colonel Stark's hydraulic press actually used to make?",
-    "expected_sources": ["04_engineers_thumb.txt"],
-    "expected_terms": ["counterfeit"],
-    "origin": "suggested learner question: review and replace"
-  },
-  {
-    "id": "q5_suggested_scandal",
-    "question": "How did Holmes make Irene Adler reveal where the photograph was hidden, and what did she do before his return?",
-    "expected_sources": ["05_scandal_in_bohemia.txt"],
-    "expected_terms": ["photograph"],
-    "origin": "suggested learner question: review and replace"
   }
 ]

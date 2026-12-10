@@ -1,0 +1,9 @@
+PLACEHOLDER: No live validation results have been saved.
+
+Review data/learner_questions.jsonl and configure the project in Vocareum.
+After ingesting the MP2 corpus and authorizing the cloud calls, run:
+
+    python mp2_rag.py validate --profile mp2 --save
+
+The command replaces this placeholder with the actual evaluation output.
+Review the output and citations before submitting. Never include credentials.

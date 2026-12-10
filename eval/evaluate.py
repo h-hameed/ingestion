@@ -36,13 +36,59 @@ def pii_metrics():
     return tp / (tp + fp) if tp + fp else 0, tp / (tp + fn) if tp + fn else 0
 
 
-def evaluate(path, store, client, settings):
+def load_cases(path, learner_path=None):
+    """Load a golden set and, for MP2, the three learner question entries."""
     cases = json.loads(Path(path).read_text(encoding="utf-8"))
+    if learner_path is not None:
+        if len(cases) != 2:
+            raise ValueError("The MP2 golden set must contain exactly two predefined questions.")
+        learner_path = Path(learner_path)
+        if not learner_path.is_file():
+            raise FileNotFoundError(
+                f"Missing {learner_path}. On Vocareum, follow the data-folder setup in Vocareum-Guide.md."
+            )
+        learners = []
+        for line_number, line in enumerate(learner_path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"{learner_path} line {line_number}: invalid JSON: {error.msg}") from error
+            if not isinstance(entry, dict):
+                raise ValueError(f"{learner_path} line {line_number}: expected a JSON object.")
+            for name in ("id", "question", "expected_source"):
+                if not isinstance(entry.get(name), str) or not entry[name].strip():
+                    raise ValueError(f"{learner_path} line {line_number}: {name} must be a non-empty string.")
+            facts = entry.get("expected_facts")
+            if not isinstance(facts, list) or not facts or any(
+                not isinstance(fact, str) or not fact.strip() for fact in facts
+            ):
+                raise ValueError(f"{learner_path} line {line_number}: expected_facts must be a non-empty list of strings.")
+            learners.append({
+                "id": entry["id"], "question": entry["question"],
+                "expected_sources": [entry["expected_source"]],
+                "expected_terms": facts, "expected_facts": facts,
+                "origin": "learner question (review draft status in JSONL)",
+            })
+        if len(learners) != 3:
+            raise ValueError(f"{learner_path} must contain exactly three learner questions.")
+        cases = cases + learners
+        ids = [case["id"] for case in cases]
+        if len(set(ids)) != len(ids):
+            raise ValueError("MP2 question IDs must be unique.")
     if not cases:
         raise ValueError("The golden set is empty.")
+    return cases
+
+
+def evaluate(path, store, client, settings, learner_path=None, cases=None):
+    if cases is None:
+        cases = load_cases(path, learner_path)
     totals = [0.0, 0.0, 0.0, 0.0]
     answerable = term_pass = citation_pass = 0
     refusal_total = refusal_pass = 0
+    answers = []
     started = time.perf_counter()
     for case in cases:
         result = answer_question(case["question"], store, client, settings)
@@ -71,6 +117,8 @@ def evaluate(path, store, client, settings):
                           for item in result["citations"]) or "none"
         label = f"{case['id']}: " if case.get("id") else ""
         print(f"\n{label}Q: {case['question']}\nA: {result['answer']}\nSources: {cited}\n{status}")
+        answers.append({"id": case.get("id", ""), "question": case["question"],
+                        "answer": result["answer"], "citations": result["citations"]})
     if answerable:
         labels = ["Hit@K", "Source Recall@K", "Source Precision@K", "MRR@K"]
         print("\n" + " | ".join(f"{label}: {value / answerable:.2f}"
@@ -81,3 +129,4 @@ def evaluate(path, store, client, settings):
     precision, recall = pii_metrics()
     print(f"PII smoke-test precision: {precision:.2f}, recall: {recall:.2f}")
     print(f"Average end-to-end time: {(time.perf_counter() - started) / len(cases):.2f}s")
+    return answers

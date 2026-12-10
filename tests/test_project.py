@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import mp2_rag
 from qdrant_client import QdrantClient
-from eval.evaluate import pii_metrics, retrieval_metrics
+from eval.evaluate import load_cases, pii_metrics, retrieval_metrics
 from src.ingestion.answer import answer_question
 from src.ingestion.Chunkers.recursive_chunker import chunk_recursive
 from src.ingestion.Chunkers.story_chunker import chunk_story
@@ -53,7 +53,7 @@ class ProjectTests(unittest.TestCase):
         settings = {**SETTINGS, "mp2_qdrant_collection": "mp2_stories"}
         data_dir, golden_path, selected = mp2_rag.select_profile(ROOT, settings, "mp2")
         files = sorted(data_dir.glob("*.txt"))
-        cases = json.loads(golden_path.read_text(encoding="utf-8"))
+        cases = load_cases(golden_path, ROOT / "data" / "learner_questions.jsonl")
         self.assertEqual(len(files), 5)
         self.assertEqual(len(cases), 5)
         self.assertEqual(selected["qdrant_collection"], "mp2_stories")
@@ -91,6 +91,7 @@ class ProjectTests(unittest.TestCase):
         with contextlib.closing(QdrantClient(":memory:")) as qdrant, \
              patch.object(mp2_rag, "make_client", return_value=FakeClient("Example [1].")), \
              patch.object(mp2_rag, "make_qdrant_client", return_value=qdrant), \
+             patch.object(mp2_rag, "load_dotenv"), \
              contextlib.redirect_stdout(output):
             for arguments in (["ingest", "--profile", "mp2"], ["validate", "--profile", "mp2"]):
                 with patch("sys.argv", ["mp2_rag.py"] + arguments):
@@ -99,6 +100,83 @@ class ProjectTests(unittest.TestCase):
                 qdrant, "mp2_sherlock", "text-embedding-3-small")["chunks"]}), 5)
         self.assertIn("q1_red_headed_league_assistant", output.getvalue())
         self.assertIn("literal facts=", output.getvalue())
+
+    def test_mp2_save_uses_learner_file_and_same_five_answer_calls(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("Config", "eval", "data"):
+                (root / name).mkdir()
+            settings = {**SETTINGS, "mp2_qdrant_collection": "mp2_stories"}
+            (root / "Config" / "settings.yml").write_text(json.dumps(settings), encoding="utf-8")
+            (root / "eval" / "mp2_goldenset.json").write_text(
+                (ROOT / "eval" / "mp2_goldenset.json").read_text(encoding="utf-8"), encoding="utf-8")
+            learner_path = root / "data" / "learner_questions.jsonl"
+            learner_path.write_text((ROOT / "data" / "learner_questions.jsonl").read_text(
+                encoding="utf-8"), encoding="utf-8")
+            rows = [json.loads(line) for line in learner_path.read_text(encoding="utf-8").splitlines()]
+            rows[0]["question"] = "A revised learner question?"
+            learner_path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+            result = {"answer": "A generated answer [1].", "sources": ["story.txt"],
+                      "citations": [{"number": 1, "source": "story.txt", "section": "Part one",
+                                     "chunk_number": 2}],
+                      "retrieved": [{"source": "story.txt"}]}
+            output = io.StringIO()
+            with patch.object(mp2_rag, "ROOT", root), patch.object(mp2_rag, "load_dotenv"), \
+                 patch.object(mp2_rag, "make_client"), patch.object(mp2_rag, "make_qdrant_client"), \
+                 patch.object(mp2_rag, "load_chunks", return_value={}), \
+                 patch("eval.evaluate.answer_question", return_value=result) as answer, \
+                 patch("sys.argv", ["mp2_rag.py", "validate", "--profile", "mp2", "--save"]), \
+                 contextlib.redirect_stdout(output):
+                mp2_rag.main()
+            validation = (root / "mp2_validation.txt").read_text(encoding="utf-8")
+            qa = (root / "mp2_qa_results.md").read_text(encoding="utf-8")
+            self.assertEqual(answer.call_count, 5)
+            self.assertEqual(output.getvalue(), validation + "Saved validation: mp2_validation.txt\n"
+                             "Saved Q&A: mp2_qa_results.md\n")
+            self.assertEqual(qa.count("**Question:**"), 5)
+            self.assertEqual(qa.count("**Answer:** A generated answer [1]."), 5)
+            self.assertEqual(qa.count("- [1] story.txt — Part one (chunk 2)"), 5)
+            self.assertIn("A revised learner question?", qa)
+            self.assertIn("A revised learner question?", validation)
+            self.assertIn("Hit@K:", validation)
+
+            with patch.object(mp2_rag, "ROOT", root), patch.object(mp2_rag, "load_dotenv"), \
+                 patch.object(mp2_rag, "make_client"), patch.object(mp2_rag, "make_qdrant_client"), \
+                 patch.object(mp2_rag, "load_chunks", return_value={}), \
+                 patch("eval.evaluate.answer_question", side_effect=[result, RuntimeError("fake failure")]), \
+                 patch("sys.argv", ["mp2_rag.py", "validate", "--profile", "mp2", "--save"]):
+                with self.assertRaisesRegex(RuntimeError, "fake failure"):
+                    mp2_rag.main()
+            self.assertEqual((root / "mp2_validation.txt").read_text(encoding="utf-8"), validation)
+            self.assertEqual((root / "mp2_qa_results.md").read_text(encoding="utf-8"), qa)
+
+            learner_path.write_text('{"id": "incomplete"}\n', encoding="utf-8")
+            with patch.object(mp2_rag, "ROOT", root), patch.object(mp2_rag, "load_dotenv"), \
+                 patch.object(mp2_rag, "make_client") as client, \
+                 patch("sys.argv", ["mp2_rag.py", "validate", "--profile", "mp2", "--save"]):
+                with self.assertRaisesRegex(ValueError, "question must be"):
+                    mp2_rag.main()
+                client.assert_not_called()
+            self.assertEqual((root / "mp2_validation.txt").read_text(encoding="utf-8"), validation)
+            self.assertEqual((root / "mp2_qa_results.md").read_text(encoding="utf-8"), qa)
+
+    def test_mp2_question_file_requires_three_valid_unique_entries(self):
+        golden_path = ROOT / "eval" / "mp2_goldenset.json"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "learner_questions.jsonl"
+            with self.assertRaisesRegex(FileNotFoundError, "data-folder setup"):
+                load_cases(golden_path, path)
+            path.write_text("not json\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "line 1: invalid JSON"):
+                load_cases(golden_path, path)
+            entry = {"id": "duplicate", "question": "Question?", "expected_source": "a.txt",
+                     "expected_facts": ["fact"]}
+            path.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "exactly three"):
+                load_cases(golden_path, path)
+            path.write_text((json.dumps(entry) + "\n") * 3, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "IDs must be unique"):
+                load_cases(golden_path, path)
 
     def test_client_uses_environment_key_without_calling_api(self):
         with patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"}, clear=True):
