@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Employee VPN Setup Guide</title>
+	<style>
+		body {
+			font-family: Arial, sans-serif;
+			line-height: 1.6;
+			margin: 0;
+			padding: 0;
+			color: #1f2937;
+			background: #f8fafc;
+		}
+		.container {
+			max-width: 900px;
+			margin: 32px auto;
+			background: #ffffff;
+			border: 1px solid #e5e7eb;
+			border-radius: 10px;
+			padding: 28px;
+			box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+		}
+		h1, h2, h3 {
+			color: #0f172a;
+			margin-top: 1.2em;
+		}
+		h1 { margin-top: 0; }
+		code {
+			background: #f1f5f9;
+			padding: 2px 6px;
+			border-radius: 4px;
+			font-size: 0.95em;
+		}
+		.notice {
+			background: #eff6ff;
+			border-left: 4px solid #2563eb;
+			padding: 10px 12px;
+			margin: 16px 0;
+			border-radius: 6px;
+		}
+		.warning {
+			background: #fff7ed;
+			border-left: 4px solid #ea580c;
+			padding: 10px 12px;
+			margin: 16px 0;
+			border-radius: 6px;
+		}
+		ul, ol {
+			margin: 8px 0 8px 24px;
+		}
+		footer.footer {
+			margin-top: 28px;
+			padding-top: 16px;
+			border-top: 1px solid #e5e7eb;
+			font-size: 0.92em;
+			color: #475569;
+		}
+	</style>
+</head>
+<body>
+	<main class="container">
+		<h1>Employee VPN Setup Documentation</h1>
+		<p>
+			This guide helps employees configure and connect to the company VPN securely
+			from Windows, macOS, iOS, and Android devices.
+		</p>
+
+		<div class="notice" role="note">
+			<strong>Before you begin:</strong> You must have your company email,
+			VPN username, temporary password, and multi-factor authentication (MFA) app access.
+		</div>
+
+		<h2>1) Prerequisites</h2>
+		<ul>
+			<li>Active employee account</li>
+			<li>VPN client installer link from IT</li>
+			<li>Stable internet connection</li>
+			<li>MFA app (Microsoft Authenticator, Google Authenticator, or approved equivalent)</li>
+		</ul>
+
+		<h2>2) Install the VPN Client</h2>
+
+		<h3>Windows</h3>
+		<ol>
+			<li>Download the VPN installer from the IT portal.</li>
+			<li>Run the installer as Administrator.</li>
+			<li>Complete setup and restart your computer if prompted.</li>
+		</ol>
+
+		<h3>macOS</h3>
+		<ol>
+			<li>Download the macOS package from the IT portal.</li>
+			<li>Open the <code>.pkg</code> file and follow the installation steps.</li>
+			<li>Allow required permissions in <em>System Settings &gt; Privacy &amp; Security</em>.</li>
+		</ol>
+
+		<h3>Mobile (iOS / Android)</h3>
+		<ol>
+			<li>Install the approved VPN app from the App Store or Google Play.</li>
+			<li>Open the app and allow VPN profile permissions.</li>
+		</ol>
+
+		<h2>3) Configure VPN Connection</h2>
+		<ol>
+			<li>Open the VPN client.</li>
+			<li>Set the server/gateway to: <code>vpn.company.example</code></li>
+			<li>Enter your company username (usually your email prefix).</li>
+			<li>Enter your temporary password and change it when prompted.</li>
+			<li>Enroll MFA by scanning the QR code shown on first login.</li>
+		</ol>
+
+		<h2>4) Connect to the VPN</h2>
+		<ol>
+			<li>Launch the VPN client and click <strong>Connect</strong>.</li>
+			<li>Approve the MFA request or enter the one-time passcode.</li>
+			<li>Wait for the status to show <strong>Connected</strong>.</li>
+		</ol>
+
+		<h2>5) Verify Connection</h2>
+		<ul>
+			<li>Open internal company resources (intranet, shared drives, ticketing tools).</li>
+			<li>Confirm your public IP reflects corporate network routing if required.</li>
+			<li>Ensure your endpoint protection remains active.</li>
+		</ul>
+
+		<h2>6) Troubleshooting</h2>
+		<ul>
+			<li><strong>Invalid credentials:</strong> Reset password via self-service portal.</li>
+			<li><strong>MFA not working:</strong> Check device time sync and app notifications.</li>
+			<li><strong>Cannot reach VPN server:</strong> Verify internet and server address.</li>
+			<li><strong>Connected but no access:</strong> Reconnect VPN and restart device.</li>
+		</ul>
+
+		<div class="warning" role="alert">
+			<strong>Security reminder:</strong> Never share your VPN password or MFA code.
+			Always disconnect VPN on shared or public devices.
+		</div>
+
+		<h2>7) Support</h2>
+		<p>
+			If setup fails, contact IT Helpdesk with:
+		</p>
+		<ul>
+			<li>Device type and operating system version</li>
+			<li>VPN client version</li>
+			<li>Screenshot of error message (without exposing credentials)</li>
+			<li>Approximate time issue occurred</li>
+		</ul>
+
+		<footer class="footer">
+			Document owner: IT Security Team &middot; Last updated: 2026-12-03
+		</footer>
+	</main>
+</body>
+</html>

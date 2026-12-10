@@ -1,0 +1,7 @@
+Document excerpts:
+{context}
+
+Question:
+{question}
+
+Answer using only the excerpts, with numbered citations. If the answer is not in the excerpts, use the refusal sentence.

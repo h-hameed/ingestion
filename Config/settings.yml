@@ -1,0 +1,11 @@
+chunk_target: 500
+chunk_max: 800
+top_k: 3
+candidate_k: 10
+rrf_k: 60
+# A heuristic, not a guarantee of relevance. Adjust using your golden set.
+min_dense_score: 0.30
+embedding_model: text-embedding-3-small
+chat_model: gpt-4o-mini
+qdrant_collection: mp2_chunks
+mp2_qdrant_collection: mp2_sherlock
