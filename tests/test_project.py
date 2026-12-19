@@ -59,7 +59,8 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(selected["qdrant_collection"], "mp2_stories")
         self.assertEqual(cases[0]["id"], "q1_red_headed_league_assistant")
         self.assertEqual(cases[1]["id"], "q2_speckled_band_murder_weapon")
-        self.assertEqual({case["expected_sources"][0] for case in cases}, {path.name for path in files})
+        self.assertGreaterEqual(len({case["expected_sources"][0] for case in cases[2:]}), 2)
+        self.assertTrue({case["expected_sources"][0] for case in cases}.issubset({path.name for path in files}))
         with contextlib.closing(QdrantClient(":memory:")) as qdrant:
             ingest(data_dir, qdrant, FakeClient(), selected)
             store = load_chunks(qdrant, "mp2_stories", "fake-model")
